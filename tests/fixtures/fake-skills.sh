@@ -17,6 +17,13 @@ case "$2" in
   long)
     printf 'acme/skills@long %s\n' "$(printf 'x%.0s' $(seq 1 400))"
     ;;
+  real)
+    printf '\nInstall with npx skills add <owner/repo@skill>\n\n'
+    printf 'anthropics/skills@pdf 247.2K installs\n'
+    printf '\xe2\x94\x94 https://skills.sh/anthropics/skills/pdf\n\n'
+    printf 'openai/skills@pdf-fill 14.3K installs\n'
+    printf '\xe2\x94\x94 https://skills.sh/openai/skills/pdf-fill\n\n'
+    ;;
   slow)
     sleep 5
     echo "acme/skills@slow  1 installs"
