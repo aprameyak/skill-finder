@@ -74,6 +74,16 @@ clean_stream() {
     awk '!seen[$0]++'
 }
 
+interleave() {
+  local count="$1" i tab
+  tab=$(printf '\t')
+  for i in $(seq 1 "$count"); do
+    clean_stream <"$tmp/$i.out" 2>/dev/null | awk -v q="$i" '{ print NR "\t" q "\t" $0 }'
+  done |
+    sort -t "$tab" -k1,1n -k2,2n |
+    awk '{ sub(/^[^\t]*\t[^\t]*\t/, ""); print }'
+}
+
 drop_installed() {
   local names_file="$1"
   awk -v names_file="$names_file" '
@@ -156,8 +166,8 @@ main() {
   { list_names "$GLOBAL_DIR"; list_names "$LOCAL_DIR"; } | sort -u >"$tmp/installed"
 
   local results dropped
-  results=$({ private_results "${queries[@]}"; for i in $(seq 1 "$index"); do cat "$tmp/$i.out" 2>/dev/null; done; } |
-    clean_stream |
+  results=$({ private_results "${queries[@]}" | clean_stream; interleave "$index"; } |
+    awk '!seen[$0]++' |
     drop_installed "$tmp/installed" 2>"$tmp/dropped")
   dropped=$(awk '/^__dropped__/ {print $2}' "$tmp/dropped")
 
