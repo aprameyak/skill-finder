@@ -78,3 +78,33 @@ SKILL_FINDER_GLOBAL_CAP=3 run alpha
 assert_contains "GLOBAL 10/3" "$OUT" "cap is configurable"
 
 rm -rf "$WORK"
+
+WORK=$(mktemp -d)
+export SKILL_FINDER_GLOBAL_DIR="$WORK/global"
+export SKILL_FINDER_LOCAL_DIR="$WORK/local"
+mkdir -p "$SKILL_FINDER_GLOBAL_DIR" "$SKILL_FINDER_LOCAL_DIR"
+cat >"$WORK/index.json" <<'JSON'
+[
+  {"source": "acme-corp/internal-skills", "name": "deploy-runbook", "description": "Deploy services with the Acme runbook"},
+  {"source": "acme-corp/internal-skills", "name": "invoice-tools", "description": "Generate invoices"},
+  {"source": "", "name": "broken"},
+  {"name": "nosource"}
+]
+JSON
+
+SKILL_FINDER_INDEX="$WORK/index.json" run "deploy service"
+assert_contains "acme-corp/internal-skills@deploy-runbook  Deploy services with the Acme runbook [private]" "$OUT" "private index entries are included"
+assert_not_contains "invoice-tools" "$OUT" "unrelated private entries are excluded"
+assert_not_contains "broken" "$OUT" "malformed entries are ignored"
+assert_eq "acme-corp/internal-skills@deploy-runbook" "$(echo "$OUT" | sed -n 2p | awk '{print $1}')" "private results come first"
+
+SKILL_FINDER_INDEX="$WORK/missing.json" run alpha
+assert_status 0 "$STATUS" "a missing index is ignored"
+assert_not_contains "[private]" "$OUT" "no private results without an index"
+
+printf 'not json' >"$WORK/bad.json"
+SKILL_FINDER_INDEX="$WORK/bad.json" run alpha
+assert_status 0 "$STATUS" "an invalid index does not break search"
+assert_contains "web-design" "$OUT" "public results still return"
+
+rm -rf "$WORK"

@@ -102,6 +102,23 @@ drop_installed() {
   '
 }
 
+private_results() {
+  [ -n "${SKILL_FINDER_INDEX:-}" ] && [ -f "$SKILL_FINDER_INDEX" ] || return 0
+  if ! command -v jq >/dev/null 2>&1; then
+    echo "INDEX_SKIPPED jq-missing"
+    return 0
+  fi
+  local words
+  words=$(printf '%s\n' "$@" | tr '[:upper:]' '[:lower:]' | tr -s ' ' '\n' | awk 'length($0) > 1' | sort -u |
+    jq -R . | jq -s -c .)
+  jq -r --argjson words "$words" '
+    .[]? | select((.source // "") != "" and (.name // "") != "") |
+    (([.name, (.description // "")] | join(" ")) | ascii_downcase) as $hay |
+    select($words | any(. as $word | $hay | contains($word))) |
+    "\(.source)@\(.name)  \((.description // "") | .[0:100]) [private]"
+  ' "$SKILL_FINDER_INDEX" 2>/dev/null | head -n 5
+}
+
 main() {
   [ $# -ge 1 ] || usage
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/skill-finder.XXXXXX") || exit 1
@@ -139,7 +156,7 @@ main() {
   { list_names "$GLOBAL_DIR"; list_names "$LOCAL_DIR"; } | sort -u >"$tmp/installed"
 
   local results dropped
-  results=$(for i in $(seq 1 "$index"); do cat "$tmp/$i.out" 2>/dev/null; done |
+  results=$({ private_results "${queries[@]}"; for i in $(seq 1 "$index"); do cat "$tmp/$i.out" 2>/dev/null; done; } |
     clean_stream |
     drop_installed "$tmp/installed" 2>"$tmp/dropped")
   dropped=$(awk '/^__dropped__/ {print $2}' "$tmp/dropped")
