@@ -47,6 +47,17 @@ Add `-g` to the first command to install the skill globally. Skills install into
 | `SKILL_FINDER_GLOBAL_DIR` | `~/.claude/skills` | Where global skills live |
 | `SKILL_FINDER_LOCAL_DIR` | `.claude/skills` | Where project skills live |
 | `SKILL_FINDER_ALLOW_HOSTS` | GitHub, npm, skills.sh, Anthropic | Hosts the audit does not warn about |
+| `SKILL_FINDER_INDEX` | unset | Path to a private index, see below |
+
+## Private index
+
+Teams can list internal skills in a JSON file and point `SKILL_FINDER_INDEX` at it. Matches appear ahead of public results, marked `[private]`. Requires `jq`.
+
+```json
+[
+  {"source": "acme-corp/internal-skills", "name": "deploy-runbook", "description": "Deploy services with the Acme runbook"}
+]
+```
 
 ## Safety
 
