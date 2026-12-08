@@ -20,7 +20,7 @@ sanitize() {
   printf '%s' "$1" |
     tr -d '[:cntrl:]' |
     sed -e 's/^[[:space:]-]*//' -e 's/[[:space:]]*$//' -e 's/[[:space:]][[:space:]]*/ /g' |
-    cut -c1-"$MAX_QUERY_CHARS"
+    awk -v max="$MAX_QUERY_CHARS" '{ print substr($0, 1, max) }'
 }
 
 count_dirs() {
@@ -69,8 +69,8 @@ clean_stream() {
     tr -d '\r' |
     tr -d '\000-\010\013-\037' |
     sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' |
-    awk 'NF' |
-    cut -c1-"$MAX_LINE_CHARS" |
+    awk 'NF && $0 !~ /^└/ && $0 !~ /^Install with / && $0 !~ /^https?:\/\/skills\.sh\// { print }' |
+    awk -v max="$MAX_LINE_CHARS" '{ print substr($0, 1, max) }' |
     awk '!seen[$0]++'
 }
 

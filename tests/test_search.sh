@@ -108,3 +108,20 @@ assert_status 0 "$STATUS" "an invalid index does not break search"
 assert_contains "web-design" "$OUT" "public results still return"
 
 rm -rf "$WORK"
+
+WORK=$(mktemp -d)
+export SKILL_FINDER_GLOBAL_DIR="$WORK/global"
+export SKILL_FINDER_LOCAL_DIR="$WORK/local"
+mkdir -p "$SKILL_FINDER_GLOBAL_DIR" "$SKILL_FINDER_LOCAL_DIR"
+
+run real
+assert_eq "3" "$(echo "$OUT" | wc -l | tr -d ' ')" "real CLI output keeps only header and result rows"
+assert_not_contains "skills.sh" "$OUT" "url lines are dropped"
+assert_not_contains "Install with" "$OUT" "boilerplate line is dropped"
+assert_contains "anthropics/skills@pdf 247.2K installs" "$OUT" "result rows are kept"
+
+LC_ALL=C run real
+assert_status 0 "$STATUS" "works in the C locale with multibyte output"
+assert_contains "openai/skills@pdf-fill" "$OUT" "results survive the C locale"
+
+rm -rf "$WORK"
