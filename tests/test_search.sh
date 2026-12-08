@@ -125,3 +125,21 @@ assert_status 0 "$STATUS" "works in the C locale with multibyte output"
 assert_contains "openai/skills@pdf-fill" "$OUT" "results survive the C locale"
 
 rm -rf "$WORK"
+
+WORK=$(mktemp -d)
+export SKILL_FINDER_GLOBAL_DIR="$WORK/global"
+export SKILL_FINDER_LOCAL_DIR="$WORK/local"
+mkdir -p "$SKILL_FINDER_GLOBAL_DIR" "$SKILL_FINDER_LOCAL_DIR"
+
+run qa qb
+assert_eq "25" "$(echo "$OUT" | wc -l | tr -d ' ')" "interleaved output is still capped"
+assert_eq "12" "$(echo "$OUT" | grep -c 'alpha/skills@')" "first query gets half of the rows"
+assert_eq "12" "$(echo "$OUT" | grep -c 'beta/skills@')" "second query gets half of the rows"
+assert_eq "alpha/skills@a-1" "$(echo "$OUT" | sed -n 2p | awk '{print $1}')" "first row comes from the first query"
+assert_eq "beta/skills@b-1" "$(echo "$OUT" | sed -n 3p | awk '{print $1}')" "second row comes from the second query"
+
+run qa qb alpha
+assert_eq "25" "$(echo "$OUT" | wc -l | tr -d ' ')" "three queries stay capped"
+assert_contains "agent-skills@web-design" "$OUT" "the third query is represented"
+
+rm -rf "$WORK"

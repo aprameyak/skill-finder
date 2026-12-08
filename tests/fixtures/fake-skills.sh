@@ -24,6 +24,12 @@ case "$2" in
     printf 'openai/skills@pdf-fill 14.3K installs\n'
     printf '\xe2\x94\x94 https://skills.sh/openai/skills/pdf-fill\n\n'
     ;;
+  qa)
+    for n in $(seq 1 30); do echo "alpha/skills@a-$n  $n installs"; done
+    ;;
+  qb)
+    for n in $(seq 1 30); do echo "beta/skills@b-$n  $n installs"; done
+    ;;
   slow)
     sleep 5
     echo "acme/skills@slow  1 installs"
